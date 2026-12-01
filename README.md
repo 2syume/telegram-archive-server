@@ -67,7 +67,7 @@ docker run -d --restart=always --env-file=.env quay.io/oott123/telegram-archive-
 
 - git
 - Node.js 26（版本见 `.nvmrc`）
-- pnpm 12.25.1（版本见 `package.json`；可用 `npm install --global pnpm@12.25.1` 安装）
+- pnpm（版本见 `package.json`；可用 `npm install --global pnpm` 安装）
 
 ```bash
 git clone https://github.com/oott123/telegram-archive-server.git
