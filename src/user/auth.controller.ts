@@ -9,8 +9,8 @@ import {
 } from '@nestjs/common'
 import { ConfigType } from '@nestjs/config'
 import { createHash, createHmac, timingSafeEqual } from 'crypto'
-import { BotService } from 'src/bot/bot.service'
-import { TokenService } from 'src/token/token.service'
+import { BotService } from '../bot/bot.service'
+import { TokenService } from '../token/token.service'
 import botConfig from '../config/bot.config'
 import httpConfig from '../config/http.config'
 
@@ -20,7 +20,7 @@ export class AuthController {
   private uiUrl: string
   private baseUrl: string
 
-  constructor(
+  public constructor(
     @Inject(httpConfig.KEY) httpCfg: ConfigType<typeof httpConfig>,
     @Inject(botConfig.KEY) botCfg: ConfigType<typeof botConfig>,
     private tokenService: TokenService,

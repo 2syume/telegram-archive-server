@@ -8,12 +8,12 @@ import {
 } from '../search/meili-search.service'
 import httpConfig from '../config/http.config'
 import { PhotoSize, Update, MessageEntity } from '@grammyjs/types'
-import Debug = require('debug')
+import Debug from 'debug'
 import fetch from 'node-fetch'
-import createHttpsProxyAgent = require('https-proxy-agent')
+import { HttpsProxyAgent } from 'https-proxy-agent'
 import { SearchResponse } from 'meilisearch'
-import { IndexService } from 'src/search/index.service'
-import { ImageIndexService } from 'src/search/image-index.service'
+import { IndexService } from '../search/index.service'
+import { ImageIndexService } from '../search/image-index.service'
 
 const debug = Debug('app:bot:bot.service')
 
@@ -23,7 +23,7 @@ export class BotService {
   private useWebhook: boolean
   private baseUrl: string
   private updateToken: string
-  private agent: any
+  private agent: ReturnType<typeof getProxyAgent>
   private userMap: Map<string, number>
 
   public constructor(
@@ -170,7 +170,7 @@ export class BotService {
   ) {
     const { file_id: fileId } = getLargestPhoto(photoSize)
     const res = await this.fetchFile(fileId)
-    const buf = await res.buffer()
+    const buf = Buffer.from(await res.arrayBuffer())
     await this.imageIndex.indexImage([buf], baseMessage)
   }
 
@@ -321,7 +321,7 @@ function getProxyAgent() {
     return
   }
 
-  return createHttpsProxyAgent(proxy)
+  return new HttpsProxyAgent(proxy)
 }
 
 function getSmallestPhoto(photos: PhotoSize[]): PhotoSize {

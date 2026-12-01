@@ -15,7 +15,6 @@ export class MemoryQueueService implements QueueService {
   public async process<T extends keyof { ocr: OCRMeta; message: MessageMeta }>(
     queue: T,
     handler: QueueProcessor<T>,
-    concurrency: number,
   ): Promise<void> {
     this.processors.set(queue, handler)
   }

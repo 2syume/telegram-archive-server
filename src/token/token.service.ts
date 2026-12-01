@@ -1,6 +1,6 @@
 import { ForbiddenException, Inject, Injectable } from '@nestjs/common'
 import { ConfigType } from '@nestjs/config'
-import jwt = require('jsonwebtoken')
+import jwt from 'jsonwebtoken'
 import authConfig from '../config/auth.config'
 
 export type AppTokenPayload = {
@@ -12,7 +12,7 @@ export type AppTokenPayload = {
 export class TokenService {
   private secret: string
 
-  constructor(@Inject(authConfig.KEY) authCfg: ConfigType<typeof authConfig>) {
+  public constructor(@Inject(authConfig.KEY) authCfg: ConfigType<typeof authConfig>) {
     this.secret = authCfg.jwtSecret
     if (!this.secret) {
       throw new Error('please set AUTH_JWT_SECRET to keep your data safe')
@@ -26,7 +26,7 @@ export class TokenService {
   public verify(token: string) {
     try {
       return jwt.verify(token, this.secret) as AppTokenPayload
-    } catch (err) {
+    } catch {
       throw new ForbiddenException('Invalid token')
     }
   }

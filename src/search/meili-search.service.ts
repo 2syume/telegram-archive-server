@@ -1,9 +1,16 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { ConfigType } from '@nestjs/config'
 import meilisearchConfig from '../config/meilisearch.config'
-import { Index, MeiliSearch, Settings } from 'meilisearch'
+import {
+  EnqueuedTaskPromise,
+  Index,
+  Meilisearch,
+  MeilisearchApiError,
+  SearchParams,
+  Settings,
+} from 'meilisearch'
 import Debug from 'debug'
-import deepEqual = require('deep-equal')
+import deepEqual from 'deep-equal'
 
 const debug = Debug('app:search:meili')
 
@@ -27,7 +34,7 @@ export type OptionalTextMessageIndex = Omit<MessageIndex, 'text'> & {
 
 @Injectable()
 export class MeiliSearchService {
-  private client: MeiliSearch
+  private client: Meilisearch
   private indexPrefix: string
   private messagesIndex: Index<MessageIndex>
 
@@ -35,7 +42,7 @@ export class MeiliSearchService {
     @Inject(meilisearchConfig.KEY)
     msConfig: ConfigType<typeof meilisearchConfig>,
   ) {
-    this.client = new MeiliSearch(msConfig)
+    this.client = new Meilisearch(msConfig)
     this.indexPrefix = msConfig.indexPrefix
     this.messagesIndex = this.client.index<MessageIndex>(
       `${this.indexPrefix}messages`,
@@ -66,28 +73,62 @@ export class MeiliSearchService {
     try {
       const index = await this.client.getIndex(this.messagesIndex.uid)
       if (index.primaryKey == null) {
-        await this.client.updateIndex(this.messagesIndex.uid, {
-          primaryKey: 'id',
-        })
+        await this.waitForMigration(
+          this.client.updateIndex(this.messagesIndex.uid, {
+            primaryKey: 'id',
+          }),
+        )
       }
     } catch (e) {
-      await this.client.createIndex(this.messagesIndex.uid, {
-        primaryKey: 'id',
-      })
+      if (
+        !(e instanceof MeilisearchApiError) ||
+        e.cause?.code !== 'index_not_found'
+      ) {
+        throw e
+      }
+      await this.waitForMigration(
+        this.client.createIndex(this.messagesIndex.uid, {
+          primaryKey: 'id',
+        }),
+      )
     }
     await this.messagesIndex.fetchInfo()
 
     const currentSettings = await this.messagesIndex.getSettings()
     for (const key of Object.keys(settings)) {
       if (!deepEqual(currentSettings[key], settings[key])) {
-        await this.messagesIndex.updateSettings(settings)
+        await this.waitForMigration(this.messagesIndex.updateSettings(settings))
         break
       }
     }
 
     const currentRankingRules = await this.messagesIndex.getRankingRules()
     if (!deepEqual(currentRankingRules, rankingRules)) {
-      await this.messagesIndex.updateRankingRules(rankingRules)
+      await this.waitForMigration(
+        this.messagesIndex.updateRankingRules(rankingRules),
+      )
+    }
+  }
+
+  private async waitForMigration(request: EnqueuedTaskPromise) {
+    const task = await request.waitTask()
+    if (task.status !== 'succeeded') {
+      throw new Error(
+        `Meilisearch migration task ${task.uid} ${task.status}: ${task.error?.message}`,
+      )
+    }
+  }
+
+  public async multiSearch(chatId: string, queries: SearchParams[]) {
+    const result = await this.client.multiSearch({
+      queries: queries.map((query) => ({
+        ...query,
+        indexUid: this.messagesIndex.uid,
+      })),
+    })
+    return {
+      ...result,
+      results: result.results.map((hit) => ({ ...hit, indexUid: chatId })),
     }
   }
 

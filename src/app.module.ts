@@ -1,5 +1,6 @@
-import { CacheModule, Module } from '@nestjs/common'
-import { ConfigModule, ConfigService, ConfigType } from '@nestjs/config'
+import { Logger, Module } from '@nestjs/common'
+import { CacheModule, CacheModuleOptions } from '@nestjs/cache-manager'
+import { ConfigModule, ConfigType } from '@nestjs/config'
 import { AppController } from './app.controller'
 import { AppService } from './app.service'
 import { SearchModule } from './search/search.module'
@@ -16,7 +17,7 @@ import { join } from 'path'
 import { OCRModule } from './ocr/ocr.module'
 import { QueueModule } from './queue/queue.module'
 import cacheConfig from './config/cache.config'
-import redisStore = require('cache-manager-ioredis')
+import { createKeyv } from '@keyv/redis'
 import ocrConfig from './config/ocr.config'
 import queueConfig from './config/queue.config'
 
@@ -40,15 +41,18 @@ import queueConfig from './config/queue.config'
     }),
     CacheModule.registerAsync({
       isGlobal: true,
-      useFactory: async (cacheCfg: ConfigType<typeof cacheConfig>) => {
+      useFactory: (
+        cacheCfg: ConfigType<typeof cacheConfig>,
+      ): CacheModuleOptions => {
         if (cacheCfg.cacheStore === 'memory') {
           return {}
         } else if (cacheCfg.cacheStore === 'redis') {
-          return {
-            ...cacheCfg.redis,
-            store: redisStore,
-            ttl: cacheCfg.ttl,
-          }
+          const { host, port, db, password, keyPrefix } = cacheCfg.redis
+          const url = new URL(`redis://${host}:${port}/${db}`)
+          if (password) url.password = password
+          const store = createKeyv(url.href, { namespace: keyPrefix })
+          store.on('error', (error) => Logger.error(error, 'RedisCache'))
+          return { stores: [store], ttl: cacheCfg.ttl }
         } else {
           throw new Error(`No such cache store ${cacheCfg.cacheStore}`)
         }

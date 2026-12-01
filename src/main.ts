@@ -37,7 +37,12 @@ async function bootstrap() {
     }),
     {
       cors: {
-        allowedHeaders: ['Content-Type', 'Authorization', 'X-Meili-API-Key'],
+        allowedHeaders: [
+          'Content-Type',
+          'Authorization',
+          'X-Meili-API-Key',
+          'X-Meilisearch-Client',
+        ],
         origin: '*',
         maxAge: 86400,
       },

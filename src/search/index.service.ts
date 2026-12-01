@@ -1,14 +1,10 @@
-import {
-  CACHE_MANAGER,
-  Inject,
-  Injectable,
-  OnModuleDestroy,
-} from '@nestjs/common'
+import { Inject, Injectable, OnModuleDestroy } from '@nestjs/common'
+import { CACHE_MANAGER } from '@nestjs/cache-manager'
 import { MeiliSearchService, MessageIndex } from './meili-search.service'
 import Debug from 'debug'
 import { Cache } from 'cache-manager'
-import { QueueProcessor } from 'src/queue/meta.types'
-import { QueueService } from 'src/queue/queue.service'
+import { QueueProcessor } from '../queue/meta.types'
+import { QueueService } from '../queue/queue.service'
 
 const debug = Debug('app:search:index')
 
@@ -42,7 +38,7 @@ export class IndexService implements OnModuleDestroy {
 
   public async writeToCache() {
     debug(`writing cache (${this.messagesQueue.length} items)`)
-    await this.cache.set(MESSAGES_QUEUE_KEY, this.messagesQueue, { ttl: 0 })
+    await this.cache.set(MESSAGES_QUEUE_KEY, this.messagesQueue, 0)
   }
 
   public async importAllQueued() {
@@ -67,7 +63,7 @@ export class IndexService implements OnModuleDestroy {
 
     this.writeToCache().catch(console.error)
 
-    this.queueTimer && clearTimeout(this.queueTimer)
+    if (this.queueTimer) clearTimeout(this.queueTimer)
 
     if (this.messagesQueue.length >= INSERT_BATCH) {
       debug('message batch reached')

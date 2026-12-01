@@ -9,7 +9,7 @@ import {
 import { ConfigType } from '@nestjs/config'
 import { timingSafeEqual } from 'crypto'
 import Debug from 'debug'
-import authConfig from 'src/config/auth.config'
+import authConfig from '../config/auth.config'
 import {
   MeiliSearchService,
   MessageIndex,
@@ -41,7 +41,7 @@ const TelegramExportGroupTypeMap = {
 export class ImportController {
   private importToken: string
 
-  constructor(
+  public constructor(
     private readonly searchService: MeiliSearchService,
     @Inject(authConfig.KEY) authCfg: ConfigType<typeof authConfig>,
   ) {
@@ -52,7 +52,7 @@ export class ImportController {
   }
 
   @Post('fromTelegramGroupExport')
-  async fromTelegramGroupExport(
+  public async fromTelegramGroupExport(
     @Body() body: TelegramExportGroup,
     @Headers('Authorization') authHeader: string,
   ) {
@@ -149,7 +149,7 @@ export class ImportController {
   private compareImportToken(token: string) {
     try {
       return timingSafeEqual(Buffer.from(token), Buffer.from(this.importToken))
-    } catch (e) {
+    } catch {
       return false
     }
   }

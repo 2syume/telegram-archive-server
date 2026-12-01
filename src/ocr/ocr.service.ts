@@ -1,5 +1,5 @@
 export abstract class OCRService {
-  abstract recognize(image: Uint8Array): Promise<OCRResponse>
+  public abstract recognize(image: Uint8Array): Promise<OCRResponse>
 }
 
 export type OCRResponse = Array<{

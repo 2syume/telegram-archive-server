@@ -1,0 +1,12 @@
+packages:
+  - '.'
+allowBuilds:
+  '@nestjs/core': false
+  '@parcel/watcher': false
+  msgpackr-extract: false
+  protobufjs: false
+  unrs-resolver: false
+peerDependencyRules:
+  allowedVersions:
+    # ESLint uses the TypeScript 6 API; TypeScript 7.0 is only used by tsc.
+    '@typescript-eslint/typescript-estree>@typescript/native': '7.0.2'

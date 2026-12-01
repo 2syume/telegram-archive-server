@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, minimum-scale=1.0, initial-scale=1.0" />
   <title>搜索</title>
   <link rel="stylesheet"
-    href="https://cdn.jsdelivr.net/npm/@meilisearch/instant-meilisearch/templates/basic_search.css" />
+    href="https://cdn.jsdelivr.net/npm/@meilisearch/instant-meilisearch@0.31.5/templates/basic_search.css" />
   <style type="text/css">
     .hit-title {
       font-size: 0.9em;
@@ -57,10 +57,10 @@
     <div id="hits"></div>
   </div>
   <iframe src="data:," frameborder="0" name="tglink" id="tglink" style="display: none"></iframe>
-  <script
-    src="https://cdn.jsdelivr.net/npm/@meilisearch/instant-meilisearch@0.3.2/dist/instant-meilisearch.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/instantsearch.js@4"></script>
-  <script>
+  <script src="https://cdn.jsdelivr.net/npm/instantsearch.js@4.123.1"></script>
+  <script type="module">
+    import { instantMeiliSearch } from 'https://cdn.jsdelivr.net/npm/@meilisearch/instant-meilisearch@0.31.5/dist/instant-meilisearch.standalone.mjs'
+
     ; (function () {
       loadParamsFromUrl()
       const serverUrl = localStorage.tas_server
@@ -117,12 +117,14 @@
       }
 
       function startSearch() {
+        const { searchClient } = instantMeiliSearch(
+          `${serverUrl}/search/compilable/meili`,
+          authKey,
+          { primaryKey: 'id' },
+        )
         const search = instantsearch({
           indexName,
-          searchClient: instantMeiliSearch(
-            `${serverUrl}/search/compilable/meili`,
-            authKey,
-          ),
+          searchClient,
           routing: {
             stateMapping: instantsearch.stateMappings.singleIndex(indexName),
           },
@@ -162,18 +164,18 @@
                 }).format(new Date(item.timestamp)),
               })),
             templates: {
-              empty: '没有找到 {{ query }}',
-              item: `
+              empty: ({ query }, { html }) => html`没有找到 ${query}`,
+              item: (hit, { html, components }) => html`
       <div class="hit-item">
         <div class="hit-avatar">
-          <img src="${serverUrl}/profile/{{fromId}}/photo" alt="">
+          <img src="${serverUrl}/profile/${hit.fromId}/photo" alt="">
         </div>
         <div class="hit-message">
           <div class="hit-title">
-            <span class="hit-from-name">{{fromName}}</span>
-            <a class="hit-time" data-ios-universal-links-href="{{iosLink}}" href="{{link}}" target="tglink" rel="noopener noreferer">{{time}}</a>
+            <span class="hit-from-name">${hit.fromName}</span>
+            <a class="hit-time" data-ios-universal-links-href="${hit.iosLink}" href="${hit.link}" target="tglink" rel="noopener noreferrer">${hit.time}</a>
           </div>
-          <div class="hit-text">{{#helpers.highlight}}{ "attribute": "text" }{{/helpers.highlight}}</div>
+          <div class="hit-text">${components.Highlight({ attribute: 'text', hit })}</div>
         </div>
       </div>
                 `,
@@ -182,7 +184,8 @@
           instantsearch.widgets.stats({
             container: '#stats',
             templates: {
-              text: `找到 {{#helpers.formatNumber}}{{estimatedTotalHits}}{{/helpers.formatNumber}} 条结果，用时 {{processingTimeMS}} 毫秒。`,
+              text: ({ nbHits, processingTimeMS }, { html }) =>
+                html`找到 ${nbHits.toLocaleString('zh-CN')} 条结果，用时 ${processingTimeMS} 毫秒。`,
             },
           }),
         ])

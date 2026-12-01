@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common'
 import { ConfigType } from '@nestjs/config'
 import { ModuleRef } from '@nestjs/core'
-import ocrConfig from 'src/config/ocr.config'
+import ocrConfig from '../config/ocr.config'
 import { GoogleOCRService } from './google-ocr.service'
 import { OCRService } from './ocr.service'
 import { PaddleOCRWebService } from './paddle-ocr-web.service'
@@ -27,7 +27,7 @@ import { AzureOCRService } from './azure-ocr.service'
         }
 
         try {
-          // eslint-disable-next-line @typescript-eslint/no-var-requires
+          // eslint-disable-next-line @typescript-eslint/no-require-imports
           const module = require(`tas-ocr-driver-${ocrCfg.driver}`)
           return moduleRef.create(module.OCRService)
         } catch (e) {

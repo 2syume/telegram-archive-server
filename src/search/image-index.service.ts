@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common'
-import { OCRService } from 'src/ocr/ocr.service'
-import { QueueProcessor } from 'src/queue/meta.types'
-import { QueueService } from 'src/queue/queue.service'
+import { OCRService } from '../ocr/ocr.service'
+import { QueueProcessor } from '../queue/meta.types'
+import { QueueService } from '../queue/queue.service'
 import { OptionalTextMessageIndex } from './meili-search.service'
 import Debug from 'debug'
 

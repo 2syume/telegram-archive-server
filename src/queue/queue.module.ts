@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common'
 import { ConfigType } from '@nestjs/config'
 import { ModuleRef } from '@nestjs/core'
-import queueConfig from 'src/config/queue.config'
+import queueConfig from '../config/queue.config'
 import { BullQueueService } from './bull-queue.service'
 import { MemoryQueueService } from './memory-queue.service'
 import { QueueService } from './queue.service'

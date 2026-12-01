@@ -63,10 +63,11 @@ docker run -d --restart=always --env-file=.env quay.io/oott123/telegram-archive-
 
 #### Using Source Code
 
-如果没有 Docker 或者不想用 Docker，也可以从源码编译部署。此时你还需要：
+如果没有 Docker 或者不想用 Docker，也可以从源码编译部署。若从使用 Yarn 的旧版本升级，请先运行 `pnpm clean -y` 清理旧依赖。此时你还需要：
 
 - git
-- node 18
+- Node.js 26（版本见 `.nvmrc`）
+- pnpm 12.25.1（版本见 `package.json`；可用 `npm install --global pnpm@12.25.1` 安装）
 
 ```bash
 git clone https://github.com/oott123/telegram-archive-server.git
@@ -74,10 +75,12 @@ cd telegram-archive-server
 # git checkout vX.X.X
 cp .env.example .env
 vim .env
-yarn
-yarn build
-yarn start
+pnpm install --frozen-lockfile
+pnpm build
+pnpm start:prod
 ```
+
+Redis 缓存采用新的存储格式。升级前请先让旧版本完成索引并清空待写入的消息，部署时使用新的缓存数据库或 `CACHE_REDIS_KEY_PREFIX`。
 
 ### 使用
 
@@ -155,13 +158,15 @@ OCR_ENDPOINT=http://127.0.0.1:8980/api
 
 ##### Azure OCR
 
-创建一个 [Azure Vision](https://portal.azure.com/#create/Microsoft.CognitiveServicesComputerVision) 资源，并将资源信息配置如下：
+创建一个支持 Image Analysis 4.0 的 [Azure Vision](https://portal.azure.com/#create/Microsoft.CognitiveServicesComputerVision) 资源，并将资源信息配置如下：
 
 ```bash
 OCR_DRIVER=azure
 OCR_ENDPOINT=https://tas.cognitiveservices.azure.com
 OCR_CREDENTIALS=000000000000000000000000000000000
 ```
+
+`pnpm test` 默认不调用云端 OCR。设置 `AZURE_ENDPOINT` 和 `AZURE_CREDENTIALS`，或设置 `GOOGLE_APPLICATION_CREDENTIALS`，可启用相应的集成测试。
 
 #### 启动不同角色
 
@@ -174,7 +179,7 @@ node dist/main ocr,bot
 ## 开发
 
 ```bash
-DEBUG=app:*,grammy* yarn start:debug
+DEBUG=app:*,grammy* pnpm start:debug
 ```
 
 ### 前端开发

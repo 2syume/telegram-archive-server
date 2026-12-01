@@ -9,5 +9,5 @@ export default registerAs('cache', () => ({
     db: Number(process.env.CACHE_REDIS_DB || 0),
     keyPrefix: process.env.CACHE_REDIS_KEY_PREFIX || '',
   },
-  ttl: 3600,
+  ttl: 60 * 60 * 1000,
 }))

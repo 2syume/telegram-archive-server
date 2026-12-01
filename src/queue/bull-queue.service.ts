@@ -11,7 +11,7 @@ const debug = Debug('app:queue:bull')
 @Injectable()
 export class BullQueueService implements OnModuleDestroy, QueueService {
   private readonly queueMap: Map<QueueTypes, Queue<QueueMeta>>
-  private readonly workerMap: Map<QueueTypes, Worker<QueueMeta>>
+  private readonly workerMap: Map<QueueTypes, Pick<Worker, 'close'>>
   private readonly redisOptions: ConfigType<typeof queueConfig>['redis']
   private readonly redisKeyPrefix: string
 
@@ -23,7 +23,7 @@ export class BullQueueService implements OnModuleDestroy, QueueService {
     this.redisOptions = queueCfg.redis
     this.redisKeyPrefix = queueCfg.keyPrefix
     for (const key of ['ocr', 'message'] as const) {
-      this.setQueue(
+      this.queueMap.set(
         key,
         new Queue(key, {
           connection: this.redisOptions,
@@ -33,20 +33,12 @@ export class BullQueueService implements OnModuleDestroy, QueueService {
     }
   }
 
-  private setQueue<T extends QueueTypes>(key: T, queue: Queue<QueueMeta<T>>) {
-    this.queueMap.set(key, queue)
-  }
-
-  private getQueue<T extends QueueTypes>(key: T): Queue<QueueMeta<T>> {
-    if (!this.queueMap.has(key)) {
-      throw new Error(`queue ${key} not found`)
-    }
-    return this.queueMap.get(key) as Queue<QueueMeta<T>>
-  }
-
   public async onModuleDestroy() {
-    for (const key of this.queueMap.keys()) {
-      await this.getQueue(key).close()
+    for (const worker of this.workerMap.values()) {
+      await worker.close()
+    }
+    for (const queue of this.queueMap.values()) {
+      await queue.close()
     }
   }
 
@@ -94,6 +86,10 @@ export class BullQueueService implements OnModuleDestroy, QueueService {
     data: QueueMeta<T>,
   ): Promise<void> {
     debug(`adding job to queue ${queue}`)
-    await this.getQueue(queue).add(queue, data)
+    const target = this.queueMap.get(queue)
+    if (!target) {
+      throw new Error(`queue ${queue} not found`)
+    }
+    await target.add(queue, data)
   }
 }
